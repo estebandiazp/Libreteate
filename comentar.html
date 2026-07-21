@@ -1,0 +1,191 @@
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Libreteate - Escribir Comentario</title>
+    <link rel="icon" href="libreteate.png" type="image/png">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: #3f51b5;
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            color: white;
+        }
+        .header {
+            background-color: #303f9f;
+            width: 100%;
+            padding: 14px 20px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid #1a237e;
+        }
+        .header span { font-size: 22px; font-weight: bold; }
+        .btn-nav {
+            padding: 8px 14px;
+            background-color: #546e7a;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0px 4px 0px #263238;
+            transition: all 0.1s;
+        }
+        .btn-nav:active { box-shadow: 0px 1px 0px #263238; transform: translateY(3px); }
+        .contenido {
+            width: 90%;
+            max-width: 420px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 28px 0;
+            gap: 14px;
+        }
+        .campo-label { width: 100%; font-size: 13px; color: #c5cae9; margin-bottom: -6px; }
+        input, select, textarea {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 8px;
+            border: none;
+            font-size: 15px;
+            color: #333;
+            font-family: Arial, sans-serif;
+        }
+        textarea { height: 140px; resize: none; font-family: monospace; font-size: 15px; }
+        .btn-menu {
+            width: 100%;
+            background-color: #ff0000;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0px 6px 0px #b30000;
+            transition: all 0.1s;
+        }
+        .btn-menu:active { box-shadow: 0px 2px 0px #b30000; transform: translateY(4px); }
+        .btn-menu:disabled {
+            background-color: #7986cb;
+            box-shadow: 0px 4px 0px #3f51b5;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+        .btn-menu.gris { background-color: #546e7a; box-shadow: 0px 6px 0px #263238; }
+        .btn-menu.gris:active { box-shadow: 0px 2px 0px #263238; }
+        .alerta {
+            width: 100%;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 14px;
+            text-align: center;
+            display: none;
+        }
+        .alerta.visible { display: block; }
+        .alerta.error   { background: rgba(255,0,0,0.35); border: 2px solid #ff6b6b; }
+        .alerta.success { background: rgba(0,200,100,0.35); border: 2px solid #4ade80; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <span> Escribir Comentario</span>
+        <button class="btn-nav" onclick="window.location.href='libreteate_menudelibros.html'">← Menú</button>
+    </div>
+    <div class="contenido">
+        <div class="alerta" id="alerta"></div>
+        <div class="campo-label">Título del comentario</div>
+        <input type="text" id="comentario-titulo" placeholder="Título del comentario">
+        <div class="campo-label">Título del libro</div>
+        <select id="comentario-libro">
+            <option value="">Cargando libros...</option>
+        </select>
+        <div class="campo-label">Tu comentario</div>
+        <textarea id="comentario-texto" placeholder="Escribe tu comentario..."></textarea>
+        <button class="btn-menu" id="btn-enviar" onclick="enviarComentario()">Enviar Comentario</button>
+        <button class="btn-menu gris" onclick="window.location.href='ver-comentarios.html'">Ver comentarios</button>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
+        import { getFirestore, collection, addDoc, getDocs } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyD173bzYFDU_uj2XlSmLpZwW77DwXzDjdc",
+            authDomain: "htmllogin-c7d97.firebaseapp.com",
+            projectId: "htmllogin-c7d97",
+            storageBucket: "htmllogin-c7d97.firebasestorage.app",
+            messagingSenderId: "73172392742",
+            appId: "1:73172392742:web:bcd4d977ad8f0eab31ffe7"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db  = getFirestore(app);
+
+        const sesion = JSON.parse(sessionStorage.getItem('libreteate_sesion'));
+
+        function mostrarAlerta(msg, tipo) {
+            const el = document.getElementById('alerta');
+            el.textContent = msg;
+            el.className = 'alerta visible ' + tipo;
+            setTimeout(() => el.className = 'alerta', 3500);
+        }
+
+        async function cargarLibrosSelect() {
+            const select = document.getElementById('comentario-libro');
+            try {
+                const snap   = await getDocs(collection(db, 'libros'));
+                const libros = snap.docs.map(d => d.data());
+                libros.sort((a, b) => a.nombre.localeCompare(b.nombre));
+                select.innerHTML = '<option value="">Selecciona un libro...</option>' +
+                    libros.map(l => `<option value="${l.nombre}">${l.nombre} — ${l.autor}</option>`).join('');
+            } catch (e) {
+                select.innerHTML = '<option value="">Error al cargar libros</option>';
+            }
+        }
+
+        window.enviarComentario = async function() {
+            const tituloComentario = document.getElementById('comentario-titulo').value.trim();
+            const libro            = document.getElementById('comentario-libro').value;
+            const comentario       = document.getElementById('comentario-texto').value.trim();
+
+            if (!tituloComentario || !libro || !comentario) {
+                mostrarAlerta('Completa todos los campos.', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('btn-enviar');
+            btn.disabled = true;
+
+            try {
+                await addDoc(collection(db, 'comentarios'), {
+                    tituloComentario,
+                    libro,
+                    comentario,
+                    usuario: sesion ? sesion.usuario : 'Anonimo',
+                    fecha: new Date().toISOString(),
+                    reaccionesUsuarios: {},
+                    respuestas: []
+                });
+                mostrarAlerta('Comentario enviado!', 'success');
+                document.getElementById('comentario-titulo').value = '';
+                document.getElementById('comentario-libro').value  = '';
+                document.getElementById('comentario-texto').value  = '';
+            } catch (e) {
+                mostrarAlerta('Error: ' + e.message, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        };
+
+        cargarLibrosSelect();
+    </script>
+</body>
+</html>

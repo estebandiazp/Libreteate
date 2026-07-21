@@ -1,0 +1,486 @@
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Libreteate - Panel Admin</title>
+    <link rel="icon" href="libreteate.png" type="image/png">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background-color: #3f51b5; font-family: Arial, sans-serif; color: white; min-height: 100vh; }
+        nav {
+            background: rgba(0,0,0,0.25);
+            padding: 14px 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        nav h1 { font-size: 24px; }
+        .btn-nav {
+            padding: 8px 18px;
+            background: #ff0000;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0px 4px 0px #b30000;
+            transition: all 0.1s;
+        }
+        .btn-nav:active { box-shadow: 0px 2px 0px #b30000; transform: translateY(2px); }
+        .tabs {
+            display: flex;
+            gap: 8px;
+            padding: 20px 28px 0;
+        }
+        .tab {
+            padding: 10px 24px;
+            border-radius: 10px 10px 0 0;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            background: rgba(0,0,0,0.2);
+            border: none;
+            color: white;
+            transition: background 0.2s;
+        }
+        .tab.active { background: white; color: #3f51b5; }
+        .contenido {
+            background: rgba(255,255,255,0.1);
+            margin: 0 28px 28px;
+            border-radius: 0 12px 12px 12px;
+            padding: 24px;
+        }
+        .panel { display: none; }
+        .panel.active { display: block; }
+        .form-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+        .form-row input {
+            flex: 1;
+            min-width: 150px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: none;
+            font-size: 15px;
+            color: #333;
+        }
+        .btn {
+            padding: 10px 22px;
+            background: #ff0000;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0px 4px 0px #b30000;
+            transition: all 0.1s;
+        }
+        .btn:active { box-shadow: 0px 2px 0px #b30000; transform: translateY(2px); }
+        .btn.verde  { background: #28a745; box-shadow: 0px 4px 0px #155724; }
+        .btn.verde:active { box-shadow: 0px 2px 0px #155724; }
+        .btn.gris   { background: #555; box-shadow: 0px 4px 0px #222; }
+        .btn.gris:active { box-shadow: 0px 2px 0px #222; }
+        table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+        th { background: rgba(0,0,0,0.3); padding: 10px 12px; text-align: left; font-size: 14px; }
+        td { padding: 10px 12px; font-size: 14px; border-bottom: 1px solid rgba(255,255,255,0.15); vertical-align: middle; }
+        tr:hover td { background: rgba(255,255,255,0.08); }
+        .btn-small { padding: 5px 12px; font-size: 12px; border-radius: 6px; cursor: pointer; border: none; color: white; font-weight: bold; }
+        .btn-editar   { background: #ffc107; color: #333; }
+        .btn-eliminar { background: #dc3545; }
+        .buscador {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: none;
+            font-size: 15px;
+            color: #333;
+            margin-bottom: 16px;
+        }
+        .alerta { display: none; border-radius: 8px; padding: 10px 16px; margin-bottom: 14px; font-size: 14px; text-align: center; }
+        .alerta.visible { display: block; }
+        .alerta.error   { background: rgba(255,0,0,0.35); border: 2px solid #ff6b6b; }
+        .alerta.success { background: rgba(0,200,100,0.35); border: 2px solid #4ade80; }
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.6);
+            z-index: 20;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-overlay.visible { display: flex; }
+        .modal {
+            background: #3f51b5;
+            border: 3px solid white;
+            border-radius: 16px;
+            padding: 28px;
+            min-width: 340px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .modal h3 { font-size: 20px; margin-bottom: 4px; }
+        .modal input { width: 100%; padding: 10px 12px; border-radius: 8px; border: none; font-size: 15px; color: #333; }
+        .contador { font-size: 13px; color: #ccc; margin-bottom: 8px; }
+    </style>
+</head>
+<body>
+    <nav>
+        <h1>Libreteate — Panel Admin</h1>
+        <div style="display:flex; align-items:center; gap:14px;">
+            <span id="nav-usuario"></span>
+            <button class="btn-nav" onclick="window.location.href='libreteate-inicio.html'" style="background:#3f51b5; box-shadow:0px 4px 0px #1a237e;">Menú de libros</button>
+            <button class="btn-nav" onclick="cerrarSesion()">Cerrar sesión</button>
+        </div>
+    </nav>
+
+    <div class="tabs">
+        <button class="tab active" onclick="cambiarTab('libros')">Gestión de Libros</button>
+        <button class="tab"        onclick="cambiarTab('admins')">Registrar Admin</button>
+    </div>
+
+    <div class="contenido">
+        <div class="panel active" id="panel-libros">
+            <div class="alerta" id="alerta-libros"></div>
+            <div class="form-row">
+                <input type="text" id="libro-codigo" placeholder="Código (ej: B0101)">
+                <input type="text" id="libro-nombre" placeholder="Título del libro">
+                <input type="text" id="libro-genero" placeholder="Género">
+                <input type="text" id="libro-autor"  placeholder="Autor">
+                <button class="btn verde" onclick="agregarLibro()">+ Agregar</button>
+            </div>
+            <input class="buscador" type="text" id="buscador" placeholder="Buscar por título, autor o código..." oninput="filtrarLibros()">
+            <div class="contador" id="contador-libros"></div>
+            <table>
+                <thead><tr><th>Código</th><th>Título</th><th>Género</th><th>Autor</th><th>Acciones</th></tr></thead>
+                <tbody id="cuerpo-libros"><tr><td colspan="5" style="text-align:center;color:#ccc;">Cargando...</td></tr></tbody>
+            </table>
+        </div>
+
+        <div class="panel" id="panel-admins">
+            <div class="alerta" id="alerta-admins"></div>
+            <p style="margin-bottom:16px; color:#ddd; font-size:14px;">Solo los administradores pueden crear nuevas cuentas de administrador.</p>
+            <div class="form-row">
+                <input type="text"     id="admin-usuario"    placeholder="Usuario del nuevo admin">
+                <input type="password" id="admin-contrasena" placeholder="Contraseña (mín. 4 caracteres)">
+                <button class="btn" onclick="registrarAdmin()">Registrar Admin</button>
+            </div>
+            <table>
+                <thead><tr><th>Usuario</th><th>Rol</th><th>Fecha de registro</th></tr></thead>
+                <tbody id="cuerpo-admins"><tr><td colspan="3" style="text-align:center;color:#ccc;">Cargando...</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-editar">
+        <div class="modal">
+            <h3>Editar libro</h3>
+            <input type="hidden" id="edit-id">
+            <input type="text"   id="edit-codigo" placeholder="Código">
+            <input type="text"   id="edit-nombre" placeholder="Título">
+            <input type="text"   id="edit-genero" placeholder="Género">
+            <input type="text"   id="edit-autor"  placeholder="Autor">
+            <div style="display:flex; gap:10px; margin-top:6px;">
+                <button class="btn verde" onclick="guardarEdicion()" style="flex:1;">Guardar</button>
+                <button class="btn gris"  onclick="cerrarModal()"    style="flex:1;">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
+        import { getFirestore, collection, addDoc, getDocs, doc, updateDoc, deleteDoc, query, where } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyD173bzYFDU_uj2XlSmLpZwW77DwXzDjdc",
+            authDomain: "htmllogin-c7d97.firebaseapp.com",
+            projectId: "htmllogin-c7d97",
+            storageBucket: "htmllogin-c7d97.firebasestorage.app",
+            messagingSenderId: "73172392742",
+            appId: "1:73172392742:web:bcd4d977ad8f0eab31ffe7"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db  = getFirestore(app);
+
+        const sesion = JSON.parse(sessionStorage.getItem('libreteate_sesion'));
+        if (!sesion || sesion.rol !== 'admin') window.location.href = 'libreteate-login.html';
+        else document.getElementById('nav-usuario').textContent = sesion.usuario;
+
+        let todosLosLibros = [];
+
+        const LIBROS_INICIALES = [
+            {codigo:"B0001",nombre:"El Señor de los Anillos",genero:"Ficción",autor:"J. R. R. Tolkien"},
+            {codigo:"B0002",nombre:"Orgullo y prejuicio",genero:"Ficción",autor:"Jane Austen"},
+            {codigo:"B0003",nombre:"La materia oscura",genero:"Ficción",autor:"Philip Pullman"},
+            {codigo:"B0004",nombre:"La guía del autoestopista galáctico",genero:"Ficción",autor:"Douglas Adams"},
+            {codigo:"B0005",nombre:"Harry Potter y el cáliz de fuego",genero:"Ficción",autor:"J. K. Rowling"},
+            {codigo:"B0006",nombre:"Matar a un ruiseñor",genero:"Ficción",autor:"Harper Lee"},
+            {codigo:"B0007",nombre:"Winnie-the-Pooh",genero:"Ficción",autor:"A. A. Milne"},
+            {codigo:"B0008",nombre:"Mil novecientos ochenta y cuatro",genero:"Ficción",autor:"George Orwell"},
+            {codigo:"B0009",nombre:"El león, la bruja y el armario",genero:"Ficción",autor:"C. S. Lewis"},
+            {codigo:"B0010",nombre:"Jane Eyre",genero:"Ficción",autor:"Charlotte Brontë"},
+            {codigo:"B0011",nombre:"Trampa 22",genero:"Ficción",autor:"José Heller"},
+            {codigo:"B0012",nombre:"Cumbres borrascosas",genero:"Ficción",autor:"Emily Brontë"},
+            {codigo:"B0013",nombre:"Canto de pájaros",genero:"Ficción",autor:"Sebastián Faulks"},
+            {codigo:"B0014",nombre:"Rebeca",genero:"Ficción",autor:"Daphne du Maurier"},
+            {codigo:"B0015",nombre:"El guardián entre el centeno",genero:"Ficción",autor:"J. D. Salinger"},
+            {codigo:"B0016",nombre:"El viento en los sauces",genero:"Ficción",autor:"Kenneth Grahame"},
+            {codigo:"B0017",nombre:"Grandes esperanzas",genero:"Ficción",autor:"Charles Dickens"},
+            {codigo:"B0018",nombre:"Mujercitas",genero:"Ficción",autor:"Luisa May Alcott"},
+            {codigo:"B0019",nombre:"La mandolina del capitán Corelli",genero:"Ficción",autor:"Luis de Bernières"},
+            {codigo:"B0020",nombre:"Guerra y paz",genero:"Ficción",autor:"León Tolstoi"},
+            {codigo:"B0021",nombre:"Lo que el viento se llevó",genero:"Ficción",autor:"Margaret Mitchell"},
+            {codigo:"B0022",nombre:"Harry Potter y la piedra filosofal",genero:"Ficción",autor:"J. K. Rowling"},
+            {codigo:"B0023",nombre:"Harry Potter y la cámara secreta",genero:"Ficción",autor:"J. K. Rowling"},
+            {codigo:"B0024",nombre:"Harry Potter y el prisionero de Azkaban",genero:"Ficción",autor:"J. K. Rowling"},
+            {codigo:"B0025",nombre:"El Hobbit",genero:"Ficción",autor:"J. R. R. Tolkien"},
+            {codigo:"B0026",nombre:"Tess de los d'Urberville",genero:"Ficción",autor:"Thomas Hardy"},
+            {codigo:"B0027",nombre:"Middlemarch",genero:"Ficción",autor:"George Eliot"},
+            {codigo:"B0028",nombre:"Una oración por Owen Meany",genero:"Ficción",autor:"Juan Irving"},
+            {codigo:"B0029",nombre:"Las uvas de la ira",genero:"Ficción",autor:"Juan Steinbeck"},
+            {codigo:"B0030",nombre:"Las aventuras de Alicia en el país de las maravillas",genero:"Ficción",autor:"Lewis Carroll"},
+            {codigo:"B0031",nombre:"La historia de Tracy Beaker",genero:"Ficción",autor:"Jacqueline Wilson"},
+            {codigo:"B0032",nombre:"Cien años de soledad",genero:"Ficción",autor:"Gabriel García Márquez"},
+            {codigo:"B0033",nombre:"Los pilares de la Tierra",genero:"Ficción",autor:"Ken Follett"},
+            {codigo:"B0034",nombre:"David Copperfield",genero:"Ficción",autor:"Charles Dickens"},
+            {codigo:"B0035",nombre:"Charlie y la fábrica de chocolate",genero:"Ficción",autor:"Roald Dahl"},
+            {codigo:"B0036",nombre:"La isla del tesoro",genero:"Ficción",autor:"Robert Louis Stevenson"},
+            {codigo:"B0037",nombre:"Un pueblo como Alice",genero:"Ficción",autor:"Nevil Shute"},
+            {codigo:"B0038",nombre:"Persuasión",genero:"Ficción",autor:"Jane Austen"},
+            {codigo:"B0039",nombre:"Duna",genero:"Ficción",autor:"Frank Herbert"},
+            {codigo:"B0040",nombre:"Emma",genero:"Ficción",autor:"Jane Austen"},
+            {codigo:"B0041",nombre:"Ana de las Tejas Verdes",genero:"Ficción",autor:"LM Montgomery"},
+            {codigo:"B0042",nombre:"La colina de Watership",genero:"Ficción",autor:"Richard Adams"},
+            {codigo:"B0043",nombre:"El gran Gatsby",genero:"Ficción",autor:"F. Scott Fitzgerald"},
+            {codigo:"B0044",nombre:"El conde de Montecristo",genero:"Ficción",autor:"Alejandro Dumas"},
+            {codigo:"B0045",nombre:"Brideshead revisitado",genero:"Ficción",autor:"Evelyn Waugh"},
+            {codigo:"B0046",nombre:"Rebelión en la granja",genero:"Ficción",autor:"George Orwell"},
+            {codigo:"B0047",nombre:"Un cuento de Navidad",genero:"Ficción",autor:"Charles Dickens"},
+            {codigo:"B0048",nombre:"Lejos del mundanal ruido",genero:"Ficción",autor:"Thomas Hardy"},
+            {codigo:"B0049",nombre:"Buenas noches, señor Tom",genero:"Ficción",autor:"Michelle Magorian"},
+            {codigo:"B0050",nombre:"Los buscadores de conchas",genero:"Ficción",autor:"Rosamunde Pilcher"},
+            {codigo:"B0051",nombre:"El jardín secreto",genero:"Ficción",autor:"Frances H. Burnett"},
+            {codigo:"B0052",nombre:"De ratones y hombres",genero:"Ficción",autor:"Juan Steinbeck"},
+            {codigo:"B0053",nombre:"El Stand",genero:"Ficción",autor:"Stephen King"},
+            {codigo:"B0054",nombre:"Ana Karenina",genero:"Ficción",autor:"León Tolstoi"},
+            {codigo:"B0055",nombre:"Un chico adecuado",genero:"Ficción",autor:"Vikram Seth"},
+            {codigo:"B0056",nombre:"El BFG",genero:"Ficción",autor:"Roald Dahl"},
+            {codigo:"B0057",nombre:"Golondrinas y amazonas",genero:"Ficción",autor:"Arthur Ransome"},
+            {codigo:"B0058",nombre:"Belleza negra",genero:"Ficción",autor:"Anna Sewell"},
+            {codigo:"B0059",nombre:"Artemis Fowl",genero:"Ficción",autor:"Eoin Colfer"},
+            {codigo:"B0060",nombre:"Crimen y castigo",genero:"Ficción",autor:"Fiódor Dostoyevski"},
+            {codigo:"B0061",nombre:"Ceros y cruces",genero:"Ficción",autor:"Malorie Blackman"},
+            {codigo:"B0062",nombre:"Memorias de una geisha",genero:"Ficción",autor:"Arthur Golden"},
+            {codigo:"B0063",nombre:"Una historia de dos ciudades",genero:"Ficción",autor:"Charles Dickens"},
+            {codigo:"B0064",nombre:"Los pájaros espinosos",genero:"Ficción",autor:"Colleen McCullough"},
+            {codigo:"B0065",nombre:"Muerte",genero:"Ficción",autor:"Terry Pratchett"},
+            {codigo:"B0066",nombre:"El árbol mágico lejano",genero:"Ficción",autor:"Enid Blyton"},
+            {codigo:"B0067",nombre:"El mago",genero:"Ficción",autor:"Juan Fowles"},
+            {codigo:"B0068",nombre:"Buenos presagios",genero:"Ficción",autor:"Neil Gaiman y Terry Pratchett"},
+            {codigo:"B0069",nombre:"¡Guardias! ¡Guardias!",genero:"Ficción",autor:"Terry Pratchett"},
+            {codigo:"B0070",nombre:"El señor de las moscas",genero:"Ficción",autor:"William Golding"},
+            {codigo:"B0071",nombre:"Perfume",genero:"Ficción",autor:"Patrick Süskind"},
+            {codigo:"B0072",nombre:"Los filántropos de los pantalones harapientos",genero:"Ficción",autor:"Robert Tressell"},
+            {codigo:"B0073",nombre:"Vigilancia nocturna",genero:"Ficción",autor:"Terry Pratchett"},
+            {codigo:"B0074",nombre:"Matilde",genero:"Ficción",autor:"Roald Dahl"},
+            {codigo:"B0075",nombre:"El diario de Bridget Jones",genero:"Ficción",autor:"Helen Fielding"},
+            {codigo:"B0076",nombre:"La historia secreta",genero:"Ficción",autor:"Donna Tartt"},
+            {codigo:"B0077",nombre:"La mujer de blanco",genero:"Ficción",autor:"Wilkie Collins"},
+            {codigo:"B0078",nombre:"Ulises",genero:"Ficción",autor:"James Joyce"},
+            {codigo:"B0079",nombre:"Casa desolada",genero:"Ficción",autor:"Charles Dickens"},
+            {codigo:"B0080",nombre:"Doble acto",genero:"Ficción",autor:"Jacqueline Wilson"},
+            {codigo:"B0081",nombre:"Los Twits",genero:"Ficción",autor:"Roald Dahl"},
+            {codigo:"B0082",nombre:"Capturo el castillo",genero:"Ficción",autor:"Dodie Smith"},
+            {codigo:"B0083",nombre:"Agujeros",genero:"Ficción",autor:"Luis Sachar"},
+            {codigo:"B0084",nombre:"Gormenghast",genero:"Ficción",autor:"Mervyn Peake"},
+            {codigo:"B0085",nombre:"El dios de las pequeñas cosas",genero:"Ficción",autor:"Arundhati Roy"},
+            {codigo:"B0086",nombre:"Vicky Angel",genero:"Ficción",autor:"Jacqueline Wilson"},
+            {codigo:"B0087",nombre:"Un mundo feliz",genero:"Ficción",autor:"Aldous Huxley"},
+            {codigo:"B0088",nombre:"Granja Cold Comfort",genero:"Ficción",autor:"Stella Gibbons"},
+            {codigo:"B0089",nombre:"Mago",genero:"Ficción",autor:"Raymond E. Feist"},
+            {codigo:"B0090",nombre:"En la carretera",genero:"Ficción",autor:"Jack Kerouac"},
+            {codigo:"B0091",nombre:"El Padrino",genero:"Ficción",autor:"Mario Puzo"},
+            {codigo:"B0092",nombre:"El clan del oso cavernario",genero:"Ficción",autor:"Jean M. Auel"},
+            {codigo:"B0093",nombre:"El color de la magia",genero:"Ficción",autor:"Terry Pratchett"},
+            {codigo:"B0094",nombre:"El alquimista",genero:"Ficción",autor:"Paulo Coelho"},
+            {codigo:"B0095",nombre:"Catalina",genero:"Ficción",autor:"Anya Seton"},
+            {codigo:"B0096",nombre:"Kane y Abel",genero:"Ficción",autor:"Jeffrey Archer"},
+            {codigo:"B0097",nombre:"El amor en los tiempos del cólera",genero:"Ficción",autor:"Gabriel García Márquez"},
+            {codigo:"B0098",nombre:"Chicas enamoradas",genero:"Ficción",autor:"Jacqueline Wilson"},
+            {codigo:"B0099",nombre:"El diario de la princesa",genero:"Ficción",autor:"Meg Cabot"},
+            {codigo:"B0100",nombre:"Los hijos de la medianoche",genero:"Ficción",autor:"Salman Rushdie"}
+        ];
+
+        async function cargarLibros() {
+            const snap = await getDocs(collection(db, 'libros'));
+            if (snap.empty) {
+                for (const libro of LIBROS_INICIALES) await addDoc(collection(db, 'libros'), libro);
+                await cargarLibros();
+                return;
+            }
+            todosLosLibros = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            todosLosLibros.sort((a, b) => a.codigo.localeCompare(b.codigo));
+            renderTablaLibros(todosLosLibros);
+        }
+
+        function renderTablaLibros(lista) {
+            document.getElementById('contador-libros').textContent = 'Mostrando ' + lista.length + ' libro(s)';
+            const tbody = document.getElementById('cuerpo-libros');
+            if (!lista.length) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#ccc;">Sin resultados</td></tr>';
+                return;
+            }
+            tbody.innerHTML = lista.map(l =>
+                `<tr>
+                    <td>${l.codigo}</td><td>${l.nombre}</td><td>${l.genero}</td><td>${l.autor}</td>
+                    <td style="display:flex;gap:6px;">
+                        <button class="btn-small btn-editar"   onclick="abrirEditar('${l.id}')">Editar</button>
+                        <button class="btn-small btn-eliminar" onclick="eliminarLibro('${l.id}')">Eliminar</button>
+                    </td>
+                </tr>`
+            ).join('');
+        }
+
+        window.filtrarLibros = function() {
+            const q = document.getElementById('buscador').value.toLowerCase();
+            renderTablaLibros(todosLosLibros.filter(l =>
+                l.nombre.toLowerCase().includes(q) ||
+                l.autor.toLowerCase().includes(q)  ||
+                l.codigo.toLowerCase().includes(q)
+            ));
+        };
+
+        window.agregarLibro = async function() {
+            const codigo = document.getElementById('libro-codigo').value.trim();
+            const nombre = document.getElementById('libro-nombre').value.trim();
+            const genero = document.getElementById('libro-genero').value.trim();
+            const autor  = document.getElementById('libro-autor').value.trim();
+            if (!codigo || !nombre || !genero || !autor) {
+                mostrarAlerta('alerta-libros', 'Completa todos los campos.', 'error');
+                return;
+            }
+            if (todosLosLibros.find(l => l.codigo === codigo)) {
+                mostrarAlerta('alerta-libros', 'Ese código ya existe.', 'error');
+                return;
+            }
+            await addDoc(collection(db, 'libros'), { codigo, nombre, genero, autor });
+            mostrarAlerta('alerta-libros', 'Libro agregado.', 'success');
+            ['libro-codigo','libro-nombre','libro-genero','libro-autor'].forEach(id => document.getElementById(id).value = '');
+            await cargarLibros();
+        };
+
+        window.eliminarLibro = async function(id) {
+            if (!confirm('Eliminar este libro?')) return;
+            await deleteDoc(doc(db, 'libros', id));
+            mostrarAlerta('alerta-libros', 'Libro eliminado.', 'success');
+            await cargarLibros();
+        };
+
+        window.abrirEditar = function(id) {
+            const l = todosLosLibros.find(x => x.id === id);
+            document.getElementById('edit-id').value     = id;
+            document.getElementById('edit-codigo').value = l.codigo;
+            document.getElementById('edit-nombre').value = l.nombre;
+            document.getElementById('edit-genero').value = l.genero;
+            document.getElementById('edit-autor').value  = l.autor;
+            document.getElementById('modal-editar').classList.add('visible');
+        };
+
+        window.guardarEdicion = async function() {
+            const id     = document.getElementById('edit-id').value;
+            const codigo = document.getElementById('edit-codigo').value.trim();
+            const nombre = document.getElementById('edit-nombre').value.trim();
+            const genero = document.getElementById('edit-genero').value.trim();
+            const autor  = document.getElementById('edit-autor').value.trim();
+            if (!codigo || !nombre || !genero || !autor) return;
+            await updateDoc(doc(db, 'libros', id), { codigo, nombre, genero, autor });
+            mostrarAlerta('alerta-libros', 'Libro actualizado.', 'success');
+            cerrarModal();
+            await cargarLibros();
+        };
+
+        async function cargarAdmins() {
+            const snap  = await getDocs(query(collection(db, 'usuarios'), where('rol','==','admin')));
+            const tbody = document.getElementById('cuerpo-admins');
+            if (snap.empty) {
+                tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:#ccc;">Sin admins</td></tr>';
+                return;
+            }
+            tbody.innerHTML = snap.docs.map(d => {
+                const u = d.data();
+                return `<tr>
+                    <td>${u.usuario}</td>
+                    <td>Administrador</td>
+                    <td>${u.fechaRegistro ? u.fechaRegistro.split('T')[0] : '—'}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        window.registrarAdmin = async function() {
+            const usuario    = document.getElementById('admin-usuario').value.trim();
+            const contrasena = document.getElementById('admin-contrasena').value;
+            if (!usuario || !contrasena) {
+                mostrarAlerta('alerta-admins', 'Completa todos los campos.', 'error');
+                return;
+            }
+            if (contrasena.length < 4) {
+                mostrarAlerta('alerta-admins', 'Contraseña mínimo 4 caracteres.', 'error');
+                return;
+            }
+            const snap = await getDocs(query(collection(db, 'usuarios'), where('usuario','==',usuario)));
+            if (!snap.empty) {
+                mostrarAlerta('alerta-admins', 'Ese usuario ya existe.', 'error');
+                return;
+            }
+            await addDoc(collection(db, 'usuarios'), {
+                usuario,
+                contrasena,
+                rol: 'admin',
+                fechaRegistro: new Date().toISOString()
+            });
+            mostrarAlerta('alerta-admins', 'Admin registrado.', 'success');
+            document.getElementById('admin-usuario').value = '';
+            document.getElementById('admin-contrasena').value = '';
+            await cargarAdmins();
+        };
+
+        function mostrarAlerta(id, msg, tipo) {
+            const el = document.getElementById(id);
+            el.textContent = msg;
+            el.className = 'alerta visible ' + tipo;
+            setTimeout(() => el.className = 'alerta', 3500);
+        }
+
+        window.cerrarSesion = function() {
+            sessionStorage.removeItem('libreteate_sesion');
+            window.location.href = 'libreteate-login.html';
+        };
+
+        window.cerrarModal = function() {
+            document.getElementById('modal-editar').classList.remove('visible');
+        };
+
+        document.getElementById('modal-editar').addEventListener('click', function(e) {
+            if (e.target === this) cerrarModal();
+        });
+
+        window.cambiarTab = function(tab) {
+            document.querySelectorAll('.tab').forEach((t, i) =>
+                t.classList.toggle('active', ['libros','admins'][i] === tab)
+            );
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            document.getElementById('panel-' + tab).classList.add('active');
+            if (tab === 'admins') cargarAdmins();
+        };
+
+        cargarLibros();
+    </script>
+</body>
+</html>

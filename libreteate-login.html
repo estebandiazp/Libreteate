@@ -1,0 +1,209 @@
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Libreteate - Iniciar sesión</title>
+    <link rel="icon" href="libreteate.png" type="image/png">
+    <style>
+        body {
+            background-color: #3f51b5;
+            font-family: Arial, sans-serif;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+        }
+        input, select {
+            width: 260px;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 8px;
+            border: none;
+            font-size: 16px;
+            color: #333;
+        }
+        .btn {
+            width: 260px;
+            padding: 12px;
+            margin: 8px 0;
+            background-color: #ff0000;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0px 5px 0px #b30000;
+            transition: all 0.1s;
+        }
+        .btn:active {
+            box-shadow: 0px 2px 0px #b30000;
+            transform: translateY(3px);
+        }
+        h1 { font-size: 40px; margin-bottom: 20px; }
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 10;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-overlay.visible { display: flex; }
+        .modal {
+            background: #3f51b5;
+            border: 3px solid white;
+            border-radius: 16px;
+            padding: 32px 28px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 320px;
+        }
+        .modal h2 { margin: 0 0 8px; font-size: 26px; }
+        .modal p { font-size: 13px; color: #ccc; margin-bottom: 12px; text-align: center; }
+        .alerta {
+            display: none;
+            border-radius: 8px;
+            padding: 10px 16px;
+            margin-bottom: 6px;
+            font-size: 15px;
+            text-align: center;
+            max-width: 260px;
+        }
+        .alerta.visible { display: block; }
+        .alerta.error   { background: rgba(255,0,0,0.35); border: 2px solid #ff6b6b; }
+        .alerta.success { background: rgba(0,200,100,0.35); border: 2px solid #4ade80; }
+    </style>
+</head>
+<body>
+    <h1>Iniciar sesión</h1>
+    <div class="alerta" id="alerta-login"></div>
+
+    <input type="text"     id="login-usuario"    placeholder="Usuario">
+    <input type="password" id="login-contrasena" placeholder="..........">
+    <select id="login-rol">
+        <option value="Estudiante">Estudiante</option>
+        <option value="admin">Administrador</option>
+    </select>
+
+    <button class="btn" onclick="iniciarSesion()">Ingresar</button>
+    <button class="btn" onclick="abrirRegistro()">Registrar</button>
+    <button class="btn" onclick="cerrarSesion()">Cerrar Sesión</button>
+
+    <div class="modal-overlay" id="modal-registro">
+        <div class="modal">
+            <h2>Registrarse</h2>
+            <p>Solo estudiantes pueden registrarse aquí.</p>
+            <div class="alerta" id="alerta-reg"></div>
+            <input type="text"     id="reg-usuario"    placeholder="Usuario">
+            <input type="password" id="reg-contrasena" placeholder="Contraseña">
+            <button class="btn" onclick="registrar()">Crear cuenta</button>
+            <button class="btn" onclick="cerrarModal()" style="background:#555; box-shadow:0px 5px 0px #222;">Cancelar</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
+        import { getFirestore, collection, addDoc, getDocs, query, where } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyD173bzYFDU_uj2XlSmLpZwW77DwXzDjdc",
+            authDomain: "htmllogin-c7d97.firebaseapp.com",
+            projectId: "htmllogin-c7d97",
+            storageBucket: "htmllogin-c7d97.firebasestorage.app",
+            messagingSenderId: "73172392742",
+            appId: "1:73172392742:web:bcd4d977ad8f0eab31ffe7"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db  = getFirestore(app);
+
+        function mostrarAlerta(id, msg, tipo) {
+            const el = document.getElementById(id);
+            el.textContent = msg;
+            el.className = 'alerta visible ' + tipo;
+            setTimeout(() => el.className = 'alerta', 3500);
+        }
+
+        window.iniciarSesion = async function() {
+            const usuario    = document.getElementById('login-usuario').value.trim();
+            const contrasena = document.getElementById('login-contrasena').value;
+            const rol        = document.getElementById('login-rol').value;
+            if (!usuario || !contrasena) {
+                mostrarAlerta('alerta-login', 'Completa usuario y contraseña.', 'error');
+                return;
+            }
+            try {
+                const q    = query(collection(db, 'usuarios'), where('usuario','==',usuario), where('contrasena','==',contrasena), where('rol','==',rol));
+                const snap = await getDocs(q);
+                if (!snap.empty) {
+                    const datos = snap.docs[0].data();
+                    sessionStorage.setItem('libreteate_sesion', JSON.stringify({ usuario: datos.usuario, rol: datos.rol }));
+                    mostrarAlerta('alerta-login', 'Bienvenido, ' + datos.usuario, 'success');
+                    setTimeout(() => window.location.href = datos.rol === 'admin' ? 'admin.html' : 'libreteate-inicio.html', 1200);
+                } else {
+                    mostrarAlerta('alerta-login', 'Usuario, contraseña o rol incorrectos.', 'error');
+                }
+            } catch(e) {
+                mostrarAlerta('alerta-login', 'Error: ' + e.message, 'error');
+            }
+        };
+
+        window.registrar = async function() {
+            const usuario    = document.getElementById('reg-usuario').value.trim();
+            const contrasena = document.getElementById('reg-contrasena').value;
+            if (!usuario || !contrasena) {
+                mostrarAlerta('alerta-reg', 'Completa todos los campos.', 'error');
+                return;
+            }
+            if (contrasena.length < 4) {
+                mostrarAlerta('alerta-reg', 'Contraseña mínimo 4 caracteres.', 'error');
+                return;
+            }
+            try {
+                const snap = await getDocs(query(collection(db, 'usuarios'), where('usuario','==',usuario)));
+                if (!snap.empty) {
+                    mostrarAlerta('alerta-reg', 'Ese usuario ya existe.', 'error');
+                    return;
+                }
+                await addDoc(collection(db, 'usuarios'), {
+                    usuario,
+                    contrasena,
+                    rol: 'Estudiante',
+                    fechaRegistro: new Date().toISOString()
+                });
+                mostrarAlerta('alerta-reg', 'Cuenta creada!', 'success');
+                setTimeout(() => {
+                    document.getElementById('reg-usuario').value = '';
+                    document.getElementById('reg-contrasena').value = '';
+                    cerrarModal();
+                }, 1500);
+            } catch(e) {
+                mostrarAlerta('alerta-reg', 'Error: ' + e.message, 'error');
+            }
+        };
+
+        window.cerrarSesion = function() {
+            sessionStorage.removeItem('libreteate_sesion');
+            mostrarAlerta('alerta-login', 'Sesión cerrada.', 'success');
+        };
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Enter') window.iniciarSesion();
+        });
+    </script>
+
+    <script>
+        function abrirRegistro() { document.getElementById('modal-registro').classList.add('visible'); }
+        function cerrarModal()   { document.getElementById('modal-registro').classList.remove('visible'); }
+        document.getElementById('modal-registro').addEventListener('click', function(e) {
+            if (e.target === this) cerrarModal();
+        });
+    </script>
+</body>
+</html>

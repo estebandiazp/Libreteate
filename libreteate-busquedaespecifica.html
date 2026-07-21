@@ -1,0 +1,211 @@
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Libreteate - Búsqueda Específica</title>
+    <link rel="icon" href="libreteate.png" type="image/png">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: #3f51b5;
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            color: white;
+        }
+        .header {
+            background-color: #303f9f;
+            width: 100%;
+            padding: 14px 20px;
+            font-size: 22px;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid #1a237e;
+        }
+        .btn-nav {
+            padding: 8px 14px;
+            background-color: #546e7a;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0px 4px 0px #263238;
+            transition: all 0.1s;
+        }
+        .btn-nav:active { box-shadow: 0px 1px 0px #263238; transform: translateY(3px); }
+        .contenido {
+            width: 90%;
+            max-width: 420px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 28px 0;
+            gap: 14px;
+        }
+        select, input {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 8px;
+            border: none;
+            font-size: 15px;
+            color: #333;
+        }
+        .btn-buscar {
+            width: 100%;
+            padding: 13px;
+            background-color: #ff0000;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0px 5px 0px #b30000;
+            transition: all 0.1s;
+        }
+        .btn-buscar:active { box-shadow: 0px 2px 0px #b30000; transform: translateY(3px); }
+        .resultado {
+            width: 100%;
+            background-color: #3949ab;
+            border: 2px solid #1a237e;
+            border-radius: 12px;
+            padding: 16px;
+            display: none;
+        }
+        .resultado.visible { display: block; }
+        .resultado h3 { font-size: 16px; color: #c5cae9; margin-bottom: 12px; }
+        .campo {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.15);
+            font-size: 15px;
+        }
+        .campo:last-child { border-bottom: none; }
+        .campo-label { color: #c5cae9; font-size: 13px; }
+        .campo-valor { font-weight: bold; text-align: right; max-width: 60%; }
+        .alerta {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 14px;
+            text-align: center;
+            display: none;
+        }
+        .alerta.visible { display: block; }
+        .alerta.error   { background: rgba(255,0,0,0.35); border: 2px solid #ff6b6b; }
+        .alerta.success { background: rgba(0,200,100,0.35); border: 2px solid #4ade80; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <span> Búsqueda Específica</span>
+        <button class="btn-nav" onclick="window.location.href='libreteate-buscar.html'">← Buscar</button>
+    </div>
+    <div class="contenido">
+        <select id="campo-busqueda">
+            <option value="codigo">Código</option>
+            <option value="nombre">Nombre / Título</option>
+            <option value="autor">Autor</option>
+        </select>
+        <input type="text" id="termino" placeholder="Escribe lo que quieres buscar...">
+        <button class="btn-buscar" onclick="buscar()"> Buscar</button>
+        <div class="alerta" id="alerta"></div>
+        <div class="resultado" id="resultado">
+            <h3>Resultado encontrado:</h3>
+            <div class="campo">
+                <span class="campo-label">Código</span>
+                <span class="campo-valor" id="res-codigo"></span>
+            </div>
+            <div class="campo">
+                <span class="campo-label">Título</span>
+                <span class="campo-valor" id="res-nombre"></span>
+            </div>
+            <div class="campo">
+                <span class="campo-label">Género</span>
+                <span class="campo-valor" id="res-genero"></span>
+            </div>
+            <div class="campo">
+                <span class="campo-label">Autor</span>
+                <span class="campo-valor" id="res-autor"></span>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
+        import { getFirestore, collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyD173bzYFDU_uj2XlSmLpZwW77DwXzDjdc",
+            authDomain: "htmllogin-c7d97.firebaseapp.com",
+            projectId: "htmllogin-c7d97",
+            storageBucket: "htmllogin-c7d97.firebasestorage.app",
+            messagingSenderId: "73172392742",
+            appId: "1:73172392742:web:bcd4d977ad8f0eab31ffe7"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db  = getFirestore(app);
+
+        function mostrarAlerta(msg, tipo) {
+            const el = document.getElementById('alerta');
+            el.textContent = msg;
+            el.className = 'alerta visible ' + tipo;
+            setTimeout(() => el.className = 'alerta', 3500);
+        }
+
+        window.buscar = async function() {
+            const campo   = document.getElementById('campo-busqueda').value;
+            const termino = document.getElementById('termino').value.trim();
+            const resultado = document.getElementById('resultado');
+            resultado.classList.remove('visible');
+
+            if (!termino) {
+                mostrarAlerta('Escribe algo para buscar.', 'error');
+                return;
+            }
+
+            try {
+                const q    = query(collection(db, 'libros'), where(campo, '==', termino));
+                const snap = await getDocs(q);
+
+                if (snap.empty) {
+                    const todos = await getDocs(collection(db, 'libros'));
+                    const encontrado = todos.docs.map(d => d.data()).find(l =>
+                        l[campo] && l[campo].toLowerCase().includes(termino.toLowerCase())
+                    );
+                    if (encontrado) {
+                        mostrarResultado(encontrado);
+                    } else {
+                        mostrarAlerta('No se encontró ningún libro con ese criterio.', 'error');
+                    }
+                } else {
+                    mostrarResultado(snap.docs[0].data());
+                }
+            } catch(e) {
+                mostrarAlerta('Error: ' + e.message, 'error');
+            }
+        };
+
+        function mostrarResultado(libro) {
+            document.getElementById('res-codigo').textContent = libro.codigo;
+            document.getElementById('res-nombre').textContent = libro.nombre;
+            document.getElementById('res-genero').textContent = libro.genero;
+            document.getElementById('res-autor').textContent  = libro.autor;
+            document.getElementById('resultado').classList.add('visible');
+            mostrarAlerta('Libro encontrado!', 'success');
+        }
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Enter') window.buscar();
+        });
+    </script>
+</body>
+</html>

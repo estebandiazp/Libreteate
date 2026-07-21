@@ -1,0 +1,269 @@
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Libreteate - Posiciones</title>
+    <link rel="icon" href="libreteate.png" type="image/png">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: #3f51b5;
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            color: white;
+        }
+        .header {
+            background-color: #303f9f;
+            width: 100%;
+            padding: 14px 20px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid #1a237e;
+        }
+        .header span { font-size: 22px; font-weight: bold; }
+        .btn-nav {
+            padding: 8px 14px;
+            background-color: #546e7a;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0px 4px 0px #263238;
+            transition: all 0.1s;
+        }
+        .btn-nav:active { box-shadow: 0px 1px 0px #263238; transform: translateY(3px); }
+        .contenido {
+            width: 90%;
+            max-width: 460px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 24px 0;
+            gap: 12px;
+        }
+        .estado { text-align: center; padding: 30px; color: #c5cae9; font-size: 15px; }
+        .podio {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+        .podio-puesto {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+        .podio-medalla { font-size: 28px; }
+        .podio-nombre {
+            font-size: 13px;
+            font-weight: bold;
+            text-align: center;
+            max-width: 90px;
+            word-break: break-word;
+        }
+        .podio-logros { font-size: 12px; color: #c5cae9; }
+        .podio-base {
+            border-radius: 8px 8px 0 0;
+            width: 90px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+        }
+        .podio-base.oro    { background: #ffd600; color: #333; height: 80px; }
+        .podio-base.plata  { background: #b0bec5; color: #333; height: 60px; }
+        .podio-base.bronce { background: #bf8d5e; color: #333; height: 45px; }
+        .tabla-titulo {
+            width: 100%;
+            font-size: 14px;
+            color: #c5cae9;
+            font-weight: bold;
+            padding-bottom: 6px;
+            border-bottom: 2px solid #283593;
+        }
+        .fila {
+            width: 100%;
+            background-color: #3949ab;
+            border: 2px solid #1a237e;
+            border-radius: 10px;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .fila.yo { border-color: #ffd600; box-shadow: 0 0 0 2px #ffd600; }
+        .fila-izq { display: flex; align-items: center; gap: 12px; }
+        .fila-pos { font-size: 18px; font-weight: bold; width: 28px; text-align: center; color: #c5cae9; }
+        .fila-nombre { font-size: 15px; font-weight: bold; }
+        .fila-tag { font-size: 11px; color: #ffd600; }
+        .fila-logros { font-size: 14px; font-weight: bold; color: #c5cae9; }
+        .fila-logros span { color: white; font-size: 16px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <span> Posiciones</span>
+        <button class="btn-nav" onclick="window.location.href='libreteate-inicio.html'">← Inicio</button>
+    </div>
+    <div class="contenido">
+        <div class="estado" id="estado">Cargando ranking...</div>
+        <div id="podio"   style="display:none; width:100%;"></div>
+        <div id="ranking" style="width:100%; display:flex; flex-direction:column; gap:10px; display:none;"></div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
+        import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyD173bzYFDU_uj2XlSmLpZwW77DwXzDjdc",
+            authDomain: "htmllogin-c7d97.firebaseapp.com",
+            projectId: "htmllogin-c7d97",
+            storageBucket: "htmllogin-c7d97.firebasestorage.app",
+            messagingSenderId: "73172392742",
+            appId: "1:73172392742:web:bcd4d977ad8f0eab31ffe7"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db  = getFirestore(app);
+
+        const sesion = JSON.parse(sessionStorage.getItem('libreteate_sesion'));
+
+        const LOGROS = [
+            { categoria:'comentarios', meta:1   }, { categoria:'comentarios', meta:10  },
+            { categoria:'comentarios', meta:30  }, { categoria:'comentarios', meta:50  },
+            { categoria:'comentarios', meta:80  }, { categoria:'comentarios', meta:100 },
+            { categoria:'comentarios', meta:150 }, { categoria:'comentarios', meta:200 },
+            { categoria:'comentarios', meta:250 }, { categoria:'comentarios', meta:300 },
+            { categoria:'comentarios', meta:350 }, { categoria:'comentarios', meta:400 },
+            { categoria:'comentarios', meta:450 }, { categoria:'comentarios', meta:500 },
+            { categoria:'likes',       meta:1   }, { categoria:'likes',       meta:10  },
+            { categoria:'likes',       meta:30  }, { categoria:'likes',       meta:50  },
+            { categoria:'likes',       meta:100 },
+            { categoria:'corazones',   meta:1   }, { categoria:'corazones',   meta:10  },
+            { categoria:'corazones',   meta:30  }, { categoria:'corazones',   meta:50  },
+            { categoria:'corazones',   meta:100 },
+            { categoria:'risas',       meta:1   }, { categoria:'risas',       meta:10  },
+            { categoria:'risas',       meta:30  }, { categoria:'risas',       meta:50  },
+            { categoria:'risas',       meta:100 },
+            { categoria:'sorpresas',   meta:1   }, { categoria:'sorpresas',   meta:10  },
+            { categoria:'sorpresas',   meta:30  }, { categoria:'sorpresas',   meta:50  },
+            { categoria:'sorpresas',   meta:100 },
+        ];
+
+        function calcularStats(usuario, todosComentarios) {
+            let comentariosEscritos = 0;
+            let likes = 0, corazon = 0, risa = 0, sorpresa = 0;
+            todosComentarios.forEach(c => {
+                if (c.usuario === usuario) {
+                    comentariosEscritos++;
+                    Object.values(c.reaccionesUsuarios || {}).forEach(r => {
+                        if (r === 'like')     likes++;
+                        if (r === 'corazon')  corazon++;
+                        if (r === 'risa')     risa++;
+                        if (r === 'sorpresa') sorpresa++;
+                    });
+                }
+            });
+            return { comentariosEscritos, likes, corazon, risa, sorpresa };
+        }
+
+        function contarDesbloqueados(stats) {
+            return LOGROS.filter(l => {
+                if (l.categoria === 'comentarios') return stats.comentariosEscritos >= l.meta;
+                if (l.categoria === 'likes')       return stats.likes    >= l.meta;
+                if (l.categoria === 'corazones')   return stats.corazon  >= l.meta;
+                if (l.categoria === 'risas')       return stats.risa     >= l.meta;
+                if (l.categoria === 'sorpresas')   return stats.sorpresa >= l.meta;
+                return false;
+            }).length;
+        }
+
+        async function cargarRanking() {
+            try {
+                const [snapUsuarios, snapComentarios] = await Promise.all([
+                    getDocs(collection(db, 'usuarios')),
+                    getDocs(collection(db, 'comentarios'))
+                ]);
+
+                const todosComentarios = snapComentarios.docs.map(d => d.data());
+
+                const ranking = snapUsuarios.docs
+                    .map(d => d.data())
+                    .filter(u => u.rol === 'Estudiante')
+                    .map(u => ({
+                        nombre: u.usuario,
+                        logros: contarDesbloqueados(calcularStats(u.usuario, todosComentarios))
+                    }))
+                    .sort((a, b) => b.logros - a.logros || a.nombre.localeCompare(b.nombre));
+
+                if (!ranking.length) {
+                    document.getElementById('estado').textContent = 'No hay usuarios en el ranking todavia.';
+                    return;
+                }
+
+                document.getElementById('estado').style.display = 'none';
+
+                const medallaData = [
+                    { clase:'plata',  medalla:'🥈', idx:1 },
+                    { clase:'oro',    medalla:'🥇', idx:0 },
+                    { clase:'bronce', medalla:'🥉', idx:2 },
+                ];
+
+                const podioEl = document.getElementById('podio');
+                podioEl.style.display = 'block';
+                podioEl.innerHTML = `
+                    <div class="podio">
+                        ${medallaData.map(m => {
+                            const u    = ranking[m.idx];
+                            if (!u) return '<div class="podio-puesto"></div>';
+                            const esYo = sesion && u.nombre === sesion.usuario;
+                            return `
+                                <div class="podio-puesto">
+                                    <div class="podio-medalla">${m.medalla}</div>
+                                    <div class="podio-nombre">${u.nombre}${esYo ? ' 👈' : ''}</div>
+                                    <div class="podio-logros">${u.logros}/${LOGROS.length} logros</div>
+                                    <div class="podio-base ${m.clase}">${m.idx + 1}</div>
+                                </div>`;
+                        }).join('')}
+                    </div>`;
+
+                const rankingEl = document.getElementById('ranking');
+                rankingEl.style.display = 'flex';
+                rankingEl.innerHTML = `
+                    <div class="tabla-titulo">Ranking completo</div>
+                    ${ranking.map((u, i) => {
+                        const esYo = sesion && u.nombre === sesion.usuario;
+                        return `
+                            <div class="fila ${esYo ? 'yo' : ''}">
+                                <div class="fila-izq">
+                                    <div class="fila-pos">${i + 1}</div>
+                                    <div>
+                                        <div class="fila-nombre">${u.nombre}${esYo ? ' 👈' : ''}</div>
+                                        ${esYo ? '<div class="fila-tag">Tu</div>' : ''}
+                                    </div>
+                                </div>
+                                <div class="fila-logros"><span>${u.logros}</span>/${LOGROS.length}</div>
+                            </div>`;
+                    }).join('')}`;
+
+            } catch (e) {
+                document.getElementById('estado').textContent = 'Error: ' + e.message;
+            }
+        }
+
+        cargarRanking();
+    </script>
+</body>
+</html>

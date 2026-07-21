@@ -1,0 +1,170 @@
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Libreteate - Buscar</title>
+    <link rel="icon" href="libreteate.png" type="image/png">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: #3f51b5;
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            color: white;
+        }
+        .header {
+            background-color: #303f9f;
+            padding: 14px 20px;
+            font-size: 22px;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid #1a237e;
+        }
+        .btn-nav {
+            padding: 8px 14px;
+            background-color: #546e7a;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0px 4px 0px #263238;
+            transition: all 0.1s;
+        }
+        .btn-nav:active { box-shadow: 0px 1px 0px #263238; transform: translateY(3px); }
+        .toolbar {
+            background-color: #283593;
+            padding: 14px 20px;
+            display: flex;
+            gap: 12px;
+            border-bottom: 2px solid #1a237e;
+            flex-wrap: wrap;
+        }
+        .btn-accion {
+            padding: 12px 20px;
+            background-color: #ff0000;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0px 5px 0px #b30000;
+            transition: all 0.1s;
+            flex: 1;
+            min-width: 140px;
+            text-align: center;
+        }
+        .btn-accion:active { box-shadow: 0px 2px 0px #b30000; transform: translateY(3px); }
+        .contenido { padding: 20px; }
+        .buscador {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: none;
+            font-size: 15px;
+            color: #333;
+            margin-bottom: 16px;
+        }
+        .contador { font-size: 13px; color: #c5cae9; margin-bottom: 10px; }
+        table { width: 100%; border-collapse: collapse; }
+        th {
+            background: #1a237e;
+            padding: 10px 12px;
+            text-align: left;
+            font-size: 14px;
+        }
+        td {
+            padding: 10px 12px;
+            font-size: 14px;
+            border-bottom: 1px solid rgba(255,255,255,0.15);
+        }
+        tr:hover td { background: rgba(255,255,255,0.08); }
+        .estado { text-align: center; padding: 30px; color: #c5cae9; font-size: 15px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <span> Buscar Libros</span>
+        <button class="btn-nav" onclick="window.location.href='libreteate_menudelibros.html'">← Menú</button>
+    </div>
+    <div class="toolbar">
+        <button class="btn-accion" onclick="cargarLibros()"> Cargar base de datos</button>
+        <button class="btn-accion" onclick="window.location.href='libreteate-busquedaespecifica.html'"> Búsqueda específica</button>
+    </div>
+    <div class="contenido">
+        <input class="buscador" type="text" id="buscador" placeholder="Filtrar por título, autor o código..." oninput="filtrar()" style="display:none;">
+        <div class="contador" id="contador"></div>
+        <div class="estado" id="estado">Presiona "Cargar base de datos" para ver todos los libros.</div>
+        <table id="tabla" style="display:none;">
+            <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>Título</th>
+                    <th>Género</th>
+                    <th>Autor</th>
+                </tr>
+            </thead>
+            <tbody id="cuerpo-tabla"></tbody>
+        </table>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
+        import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyD173bzYFDU_uj2XlSmLpZwW77DwXzDjdc",
+            authDomain: "htmllogin-c7d97.firebaseapp.com",
+            projectId: "htmllogin-c7d97",
+            storageBucket: "htmllogin-c7d97.firebasestorage.app",
+            messagingSenderId: "73172392742",
+            appId: "1:73172392742:web:bcd4d977ad8f0eab31ffe7"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db  = getFirestore(app);
+        let todosLosLibros = [];
+
+        window.cargarLibros = async function() {
+            document.getElementById('estado').textContent = 'Cargando libros...';
+            try {
+                const snap = await getDocs(collection(db, 'libros'));
+                todosLosLibros = snap.docs.map(d => d.data());
+                todosLosLibros.sort((a, b) => a.codigo.localeCompare(b.codigo));
+                document.getElementById('estado').style.display = 'none';
+                document.getElementById('buscador').style.display = 'block';
+                document.getElementById('tabla').style.display = 'table';
+                renderTabla(todosLosLibros);
+            } catch(e) {
+                document.getElementById('estado').textContent = 'Error al cargar: ' + e.message;
+            }
+        };
+
+        function renderTabla(lista) {
+            document.getElementById('contador').textContent = lista.length + ' libro(s) encontrados';
+            document.getElementById('cuerpo-tabla').innerHTML = lista.map(l =>
+                `<tr>
+                    <td>${l.codigo}</td>
+                    <td>${l.nombre}</td>
+                    <td>${l.genero}</td>
+                    <td>${l.autor}</td>
+                </tr>`
+            ).join('');
+        }
+
+        window.filtrar = function() {
+            const q = document.getElementById('buscador').value.toLowerCase();
+            renderTabla(todosLosLibros.filter(l =>
+                l.nombre.toLowerCase().includes(q) ||
+                l.autor.toLowerCase().includes(q)  ||
+                l.codigo.toLowerCase().includes(q)
+            ));
+        };
+    </script>
+</body>
+</html>

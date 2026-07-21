@@ -1,0 +1,289 @@
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Libreteate - Comentarios</title>
+    <link rel="icon" href="libreteate.png" type="image/png">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: #3f51b5;
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            color: white;
+        }
+        .header {
+            background-color: #303f9f;
+            width: 100%;
+            padding: 14px 20px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid #1a237e;
+        }
+        .header span { font-size: 22px; font-weight: bold; }
+        .btn-nav {
+            padding: 8px 14px;
+            background-color: #546e7a;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0px 4px 0px #263238;
+            transition: all 0.1s;
+        }
+        .btn-nav:active { box-shadow: 0px 1px 0px #263238; transform: translateY(3px); }
+        .contenido {
+            width: 90%;
+            max-width: 480px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 24px 0;
+            gap: 16px;
+        }
+        .contador { font-size: 13px; color: #c5cae9; text-align: center; }
+        .estado { text-align: center; padding: 30px; color: #c5cae9; font-size: 15px; }
+        .comentario-card {
+            width: 100%;
+            background-color: #3949ab;
+            border: 2px solid #1a237e;
+            border-radius: 12px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .comentario-titulo { font-size: 17px; font-weight: bold; }
+        .comentario-libro { font-size: 13px; color: #c5cae9; }
+        .comentario-texto { font-size: 15px; line-height: 1.4; }
+        .comentario-meta {
+            font-size: 12px;
+            color: #9fa8da;
+            display: flex;
+            justify-content: space-between;
+        }
+        .reacciones {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding-top: 4px;
+            border-top: 1px solid rgba(255,255,255,0.15);
+        }
+        .btn-reaccion {
+            background-color: #283593;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 13px;
+            cursor: pointer;
+            box-shadow: 0px 3px 0px #1a237e;
+            transition: all 0.1s;
+        }
+        .btn-reaccion:active { box-shadow: 0px 1px 0px #1a237e; transform: translateY(2px); }
+        .btn-reaccion.activa { background-color: #ff0000; box-shadow: 0px 3px 0px #b30000; }
+        .respuestas { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+        .respuesta {
+            background-color: #283593;
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 13px;
+        }
+        .respuesta b { color: #c5cae9; }
+        .form-respuesta { display: flex; gap: 8px; margin-top: 4px; }
+        .form-respuesta input {
+            flex: 1;
+            padding: 8px 10px;
+            border-radius: 8px;
+            border: none;
+            font-size: 13px;
+            color: #333;
+        }
+        .btn-responder {
+            background-color: #ff0000;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 8px 14px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0px 3px 0px #b30000;
+        }
+        .btn-responder:active { box-shadow: 0px 1px 0px #b30000; transform: translateY(2px); }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <span> Comentarios</span>
+        <button class="btn-nav" onclick="window.location.href='comentar.html'">← Escribir</button>
+    </div>
+    <div class="contenido">
+        <div class="contador" id="contador"></div>
+        <div class="estado" id="estado">Cargando comentarios...</div>
+        <div id="lista-comentarios" style="width:100%; display:flex; flex-direction:column; gap:16px;"></div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
+        import { getFirestore, collection, getDocs, doc, updateDoc, deleteField, arrayUnion, query, orderBy } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyD173bzYFDU_uj2XlSmLpZwW77DwXzDjdc",
+            authDomain: "htmllogin-c7d97.firebaseapp.com",
+            projectId: "htmllogin-c7d97",
+            storageBucket: "htmllogin-c7d97.firebasestorage.app",
+            messagingSenderId: "73172392742",
+            appId: "1:73172392742:web:bcd4d977ad8f0eab31ffe7"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db  = getFirestore(app);
+
+        const sesion = JSON.parse(sessionStorage.getItem('libreteate_sesion'));
+
+        function obtenerIdentificador() {
+            if (sesion && sesion.usuario) return 'u_' + sesion.usuario;
+            let id = localStorage.getItem('libreteate_anon_id');
+            if (!id) {
+                id = 'anon_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+                localStorage.setItem('libreteate_anon_id', id);
+            }
+            return id;
+        }
+        const identificador = obtenerIdentificador();
+
+        const REACCIONES = [
+            { clave: 'like',     emoji: '👍' },
+            { clave: 'dislike',  emoji: '👎' },
+            { clave: 'corazon',  emoji: '❤️' },
+            { clave: 'risa',     emoji: '😂' },
+            { clave: 'sorpresa', emoji: '😮' }
+        ];
+
+        let comentariosCache = {};
+
+        function escapeHtml(str) {
+            return (str || '').replace(/[&<>"']/g, c => ({
+                '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+            }[c]));
+        }
+
+        function formatearFecha(iso) {
+            if (!iso) return '';
+            const d = new Date(iso);
+            return d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function calcularConteos(reaccionesUsuarios) {
+            const conteos = { like: 0, dislike: 0, corazon: 0, risa: 0, sorpresa: 0 };
+            Object.values(reaccionesUsuarios || {}).forEach(clave => {
+                if (conteos[clave] !== undefined) conteos[clave]++;
+            });
+            return conteos;
+        }
+
+        async function cargarComentarios() {
+            const estado = document.getElementById('estado');
+            const lista  = document.getElementById('lista-comentarios');
+            try {
+                const q    = query(collection(db, 'comentarios'), orderBy('fecha', 'desc'));
+                const snap = await getDocs(q);
+                document.getElementById('contador').textContent = snap.size + ' comentario(s)';
+                comentariosCache = {};
+                if (snap.empty) {
+                    estado.textContent = 'Todavia no hay comentarios. Se el primero!';
+                    lista.innerHTML = '';
+                    return;
+                }
+                estado.style.display = 'none';
+                lista.innerHTML = snap.docs.map(d => {
+                    comentariosCache[d.id] = d.data();
+                    return renderComentario(d.id, d.data());
+                }).join('');
+            } catch (e) {
+                estado.textContent = 'Error al cargar comentarios: ' + e.message;
+            }
+        }
+
+        function renderComentario(id, c) {
+            const reaccionesUsuarios = c.reaccionesUsuarios || {};
+            const conteos    = calcularConteos(reaccionesUsuarios);
+            const miReaccion = reaccionesUsuarios[identificador];
+            const respuestas = c.respuestas || [];
+
+            const botonesReaccion = REACCIONES.map(rx =>
+                `<button class="btn-reaccion ${miReaccion === rx.clave ? 'activa' : ''}"
+                         onclick="reaccionar('${id}','${rx.clave}')">
+                    ${rx.emoji} ${conteos[rx.clave] || 0}
+                </button>`
+            ).join('');
+
+            const listaRespuestas = respuestas.map(rp =>
+                `<div class="respuesta"><b>${escapeHtml(rp.usuario)}:</b> ${escapeHtml(rp.texto)}</div>`
+            ).join('');
+
+            return `
+                <div class="comentario-card" id="card-${id}">
+                    <div>
+                        <div class="comentario-titulo">${escapeHtml(c.tituloComentario)}</div>
+                        <div class="comentario-libro">📖 ${escapeHtml(c.libro)}</div>
+                    </div>
+                    <div class="comentario-texto">${escapeHtml(c.comentario)}</div>
+                    <div class="comentario-meta">
+                        <span>👤 ${escapeHtml(c.usuario || 'Anonimo')}</span>
+                        <span>${formatearFecha(c.fecha)}</span>
+                    </div>
+                    <div class="reacciones">${botonesReaccion}</div>
+                    <div class="respuestas" id="respuestas-${id}">${listaRespuestas}</div>
+                    <div class="form-respuesta">
+                        <input type="text" id="input-respuesta-${id}" placeholder="Escribe una respuesta...">
+                        <button class="btn-responder" onclick="responder('${id}')">Responder</button>
+                    </div>
+                </div>`;
+        }
+
+        window.reaccionar = async function(id, clave) {
+            try {
+                const datos      = comentariosCache[id] || {};
+                const actual     = (datos.reaccionesUsuarios || {})[identificador];
+                const valorNuevo = actual === clave ? deleteField() : clave;
+                await updateDoc(doc(db, 'comentarios', id), {
+                    [`reaccionesUsuarios.${identificador}`]: valorNuevo
+                });
+                await cargarComentarios();
+            } catch (e) {
+                alert('Error al reaccionar: ' + e.message);
+            }
+        };
+
+        window.responder = async function(id) {
+            const input = document.getElementById(`input-respuesta-${id}`);
+            const texto = input.value.trim();
+            if (!texto) return;
+            try {
+                await updateDoc(doc(db, 'comentarios', id), {
+                    respuestas: arrayUnion({
+                        usuario: sesion ? sesion.usuario : 'Anonimo',
+                        texto,
+                        fecha: new Date().toISOString()
+                    })
+                });
+                input.value = '';
+                await cargarComentarios();
+            } catch (e) {
+                alert('Error al responder: ' + e.message);
+            }
+        };
+
+        cargarComentarios();
+    </script>
+</body>
+</html>

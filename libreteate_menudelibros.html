@@ -1,0 +1,84 @@
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Libreteate - Menú de Libros</title>
+    <link rel="icon" href="libreteate.png" type="image/png">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: #3f51b5;
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .header {
+            background-color: #303f9f;
+            width: 100%;
+            padding: 14px 20px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid #1a237e;
+        }
+        .header span { font-size: 22px; font-weight: bold; }
+        .btn-nav {
+            padding: 8px 14px;
+            background-color: #546e7a;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0px 4px 0px #263238;
+            transition: all 0.1s;
+        }
+        .btn-nav:active { box-shadow: 0px 1px 0px #263238; transform: translateY(3px); }
+        .contenido {
+            width: 90%;
+            max-width: 420px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 28px 0;
+            gap: 16px;
+        }
+        .btn-menu {
+            width: 100%;
+            background-color: #ff0000;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 15px;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0px 6px 0px #b30000;
+        }
+        .btn-menu:active { box-shadow: 0px 2px 0px #b30000; transform: translateY(4px); }
+        .estanteria-container {
+            width: 100%;
+            border: 3px solid #1a237e;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .estanteria-container img { width: 100%; display: block; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <span> Menú de Libros</span>
+        <button class="btn-nav" onclick="window.location.href='libreteate-inicio.html'">← Inicio</button>
+    </div>
+    <div class="contenido">
+        <button class="btn-menu" onclick="window.location.href='libreteate-buscar.html'">Buscar</button>
+        <button class="btn-menu" onclick="window.location.href='comentar.html'">Comentarios</button>
+        <div class="estanteria-container">
+            <img src="ChatGPT Image 18 may 2026, 02_12_57 p.m..png" alt="Estantería">
+        </div>
+    </div>
+</body>
+</html>

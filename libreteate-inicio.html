@@ -1,0 +1,130 @@
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Libreteate - Inicio</title>
+    <link rel="icon" href="libreteate.png" type="image/png">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: #3f51b5;
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .navbar {
+            background-color: #303f9f;
+            width: 100%;
+            padding: 14px 20px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid #1a237e;
+        }
+        .navbar-izq { display: flex; flex-direction: column; }
+        .navbar-titulo { font-size: 22px; font-weight: bold; }
+        .navbar-usuario { font-size: 13px; color: #c5cae9; margin-top: 2px; }
+        .navbar-der { display: flex; gap: 8px; }
+        .btn-nav {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.1s;
+        }
+        .btn-nav.rojo { background-color: #ff0000; color: white; box-shadow: 0px 4px 0px #b30000; }
+        .btn-nav.rojo:active { box-shadow: 0px 1px 0px #b30000; transform: translateY(3px); }
+        .btn-nav.gris { background-color: #546e7a; color: white; box-shadow: 0px 4px 0px #263238; }
+        .btn-nav.gris:active { box-shadow: 0px 1px 0px #263238; transform: translateY(3px); }
+        .contenido {
+            width: 90%;
+            max-width: 420px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 24px 0;
+            gap: 14px;
+        }
+        .bienvenida {
+            background-color: #3949ab;
+            border: 2px solid #283593;
+            border-radius: 12px;
+            padding: 16px 20px;
+            width: 100%;
+            text-align: center;
+            color: white;
+        }
+        .bienvenida h2 { font-size: 20px; margin-bottom: 4px; }
+        .bienvenida p { font-size: 13px; color: #c5cae9; }
+        .image-container {
+            width: 100%;
+            border: 2px solid #283593;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .image-container img { width: 100%; display: block; }
+        .btn-menu {
+            width: 100%;
+            background-color: #ff0000;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 15px;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0px 6px 0px #b30000;
+            text-align: center;
+        }
+        .btn-menu:active { box-shadow: 0px 2px 0px #b30000; transform: translateY(4px); }
+        .btn-menu:disabled {
+            background-color: #7986cb;
+            box-shadow: 0px 4px 0px #3f51b5;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <div class="navbar-izq">
+            <span class="navbar-titulo"> Libreteate</span>
+            <span class="navbar-usuario" id="nombre-usuario">Cargando...</span>
+        </div>
+        <div class="navbar-der">
+            <button class="btn-nav gris" onclick="window.location.href='libreteate-login.html'">Login</button>
+            <button class="btn-nav rojo" onclick="cerrarSesion()">Cerrar sesión</button>
+        </div>
+    </div>
+
+    <div class="contenido">
+        <div class="bienvenida">
+            <h2 id="saludo">Bienvenido!</h2>
+            
+        </div>
+        <div class="image-container">
+            <img src="ChatGPT Image 4 jul 2026, 12_27_08 p.m..png" alt="Decoración">
+        </div>
+        <button class="btn-menu" onclick="window.location.href='libreteate_menudelibros.html'"> Menú de Libros</button>
+        <button class="btn-menu" onclick="window.location.href='posiciones.html'"> Posiciones</button>
+        <button class="btn-menu" onclick="window.location.href='logros.html'"> Logros</button>
+    </div>
+
+    <script>
+        const sesion = JSON.parse(sessionStorage.getItem('libreteate_sesion'));
+        if (sesion) {
+            document.getElementById('nombre-usuario').textContent = '👤 ' + sesion.usuario;
+            document.getElementById('saludo').textContent = 'Hola, ' + sesion.usuario + '!';
+        }
+        function cerrarSesion() {
+            sessionStorage.removeItem('libreteate_sesion');
+            window.location.href = 'libreteate-login.html';
+        }
+    </script>
+</body>
+</html>
